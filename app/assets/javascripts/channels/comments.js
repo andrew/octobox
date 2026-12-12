@@ -5,7 +5,7 @@ var subscribeToComments = function(){
   }
   App.comments = App.cable.subscriptions.create({
     channel: "CommentsChannel",
-    notification: window.location.href.split('/').pop()},{
+    notification: window.location.pathname.split('/').pop()},{
     received: function(data){
       var thread = document.querySelector('#notification-thread');
       if (thread && thread.getAttribute('data-subject-id') == data.subject_id && !document.querySelectorAll("#comment-" + data.comment_id).length){
@@ -19,8 +19,7 @@ var subscribeToComments = function(){
 
 if (document.querySelectorAll("meta[name='push_notifications']").length >0) {
   document.addEventListener("turbolinks:load", function() {
-    var threadElement = document.getElementById('thread');
-    if(threadElement && threadElement.matches(':visible')){
+    if (document.querySelector('#notification-thread .discussion-thread')) {
       subscribeToComments();
     }
   });
