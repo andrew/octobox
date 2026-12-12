@@ -287,6 +287,14 @@ class SubjectTest < ActiveSupport::TestCase
     assert_equal 'merged', subject.state
   end
 
+  test 'locking a subject pushes its notifications' do
+    subject = create(:subject, locked: false)
+    notification = create(:notification, subject_url: subject.url)
+
+    ActionCable.server.expects(:broadcast).with("notifications:#{notification.user_id}", has_entry(id: notification.id)).once
+    subject.update(locked: true)
+  end
+
   test 'sync sets the state' do
     remote_subject = load_fixture('subject_56.json')
     assert_nil remote_subject['merged_at']

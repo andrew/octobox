@@ -210,7 +210,7 @@ class Subject < ApplicationRecord
   private
 
   def pushable_fields
-    ['state', 'status', 'body', 'comment_count', 'draft']
+    ['state', 'status', 'body', 'comment_count', 'draft', 'locked']
   end
 
   def assign_status(remote_status)
