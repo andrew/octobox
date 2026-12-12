@@ -13,6 +13,16 @@ module Octobox
           ATTRIBUTE_FACETS.map(&:to_sym).zip(counts).to_h
         end
 
+        def api_facet_counts
+          counts, = grouping_set_counts([
+            'notifications.subject_type',
+            'notifications.reason',
+            'CASE WHEN notifications.unread THEN notifications.repository_full_name END'
+          ])
+          types, reasons, repositories = counts
+          [types, reasons, repositories.except(nil)]
+        end
+
         def subject_facet_counts(github_login)
           filters = {
             draft: 'subjects.draft',

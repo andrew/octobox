@@ -38,9 +38,36 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal [other.id, extra.id].sort, @user.notifications.ids.sort
   end
 
+  test 'counts cover all filtered pages, counting only unread items by repository' do
+    create(:notification, user: @user, unread: false, reason: 'mention')
+    create(:notification, user: @user, subject_type: 'PullRequest')
+    create(:notification)
+    result = request_api('ReturnNotifications', params: { q: 'type:issue', per_page: 1 })
+    assert_equal 1, result['notifications'].size
+    assert_equal({ 'Issue' => 2 }, result['types'])
+    assert_equal({ 'mention' => 1, 'subscribed' => 1 }, result['reasons'])
+    assert_equal({ 'octobox/octobox' => 1 }, result['unread_repositories'])
+  end
+
+  test 'false flags leave the inbox selected and do not override explicit query filters' do
+    archived = create(:notification, user: @user, archived: true, starred: true)
+    flags = { starred: 'false', archive: 'false' }
+    assert_equal [@notification.id], request_api('ReturnNotifications', params: flags)['notifications'].pluck('id')
+    assert_equal [archived.id], request_api('ReturnNotifications', params: flags.merge(q: 'archived:true'))['notifications'].pluck('id')
+  end
+
   test 'invalid paging and missing settings return JSON errors' do
     request_api('ReturnNotifications', params: { per_page: 101 }, status: 404)
     request_api('UpdateUser', id: @user.id, params: { user: 'invalid' }, status: 400)
+  end
+
+  test 'title search and filters return counts only for matching records' do
+    create(:notification, user: @user, subject_title: 'Fix pagination', reason: 'mention')
+    result = request_api('ReturnNotifications', params: { q: 'inbox:true pagination' })
+    assert_equal({ 'mention' => 1 }, result['reasons'])
+    empty = request_api('ReturnNotifications', params: { q: 'inbox:true missingword' })
+    assert_empty empty['types']
+    assert_empty empty['unread_repositories']
   end
 
   def request_api(operation, id: nil, query: nil, params: {}, status: 200, headers: @headers)
