@@ -32,21 +32,34 @@ paths:
     get:
       tags: [Notifications]
       operationId: ReturnNotifications
-      summary: List notifications
+      summary: List notifications and counts for the full result set
       parameters:
         - $ref: '#/components/parameters/page'
         - $ref: '#/components/parameters/perPage'
         - name: starred
           in: query
-          description: Set true to select starred notifications. Omit to leave the filter off.
+          description: Set true to select starred notifications. False leaves the filter off.
           schema: {type: boolean}
         - name: archive
           in: query
-          description: Set true to select archived notifications. Omit to leave the filter off.
+          description: Set true to select archived notifications. False leaves the filter off.
           schema: {type: boolean}
         - name: q
           in: query
-          description: Search by title or notification filters.
+          description: |
+            Without a query or a view filter, results cover the inbox. A query also
+            searches the archive unless you include inbox:true. Put title words last.
+
+            Filter by repo, owner (also org or user), type, reason, state, label,
+            assignee, status, author or number. Separate alternatives with commas
+            and quote values with spaces. Prefix a filter with a minus sign to
+            exclude matches, as in -author:dependabot.
+
+            Boolean filters accept true or false for unread, starred, inbox,
+            archived, bot, private, locked, muted and draft. Use unlabelled:true
+            for issues and pull requests without labels. Sort by updated, read
+            or subject with order:asc or order:desc.
+          example: 'inbox:true type:pull_request reason:review_requested -draft:true sort:updated order:desc'
           schema: {type: string}
       responses:
         '200':
@@ -385,6 +398,9 @@ components:
         count: {type: integer}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
+    counts:
+      type: object
+      additionalProperties: {type: integer}
     notifications:
       type: object
       required: [pagination, types, reasons, unread_repositories, notifications]
@@ -397,9 +413,9 @@ components:
             page: {type: integer}
             total_pages: {type: integer}
             per_page: {type: integer, description: Smaller of the page limit and total matches}
-        types: {type: object, nullable: true}
-        reasons: {type: object, nullable: true}
-        unread_repositories: {type: object, nullable: true}
+        types: {$ref: '#/components/schemas/counts'}
+        reasons: {$ref: '#/components/schemas/counts'}
+        unread_repositories: {$ref: '#/components/schemas/counts'}
         notifications:
           type: array
           items: {$ref: '#/components/schemas/notification'}

@@ -69,7 +69,14 @@ class Api::NotificationsController < Api::ApplicationController
   #   }
   #
   def index
-    load_notifications
+    %i[starred archive].each do |key|
+      params.delete(key) if ActiveModel::Type::Boolean.new.cast(params[key]) == false
+    end
+
+    scope = load_notifications(notifications_for_presentation.newest.order(id: :desc))
+    return if performed?
+
+    @types, @reasons, @unread_repositories = scope.api_facet_counts
   end
 
   # Star a notification
