@@ -1222,6 +1222,16 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".filter-options a", text: "Search: Archivable"
   end
 
+  test "doesn't match a pinned search that adds inbox:true to the query" do
+    sign_in_as(@user)
+    create(:pinned_search, user: @user, name: "My PRs", query: "type:pull_request author:andrew inbox:true")
+
+    get root_path, params: { q: "type:pull_request author:andrew" }
+    assert_select ".filter-options a", text: "Search: type:pull_request author:andrew"
+    assert_select ".pinned_search .active", { count: 0 }
+    assert_select ".new_pinned_search", { count: 1 }
+  end
+
   test 'highlights active saved searches in sidebar' do
     sign_in_as(@user)
     create(:pinned_search, user: @user)
