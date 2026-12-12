@@ -107,6 +107,24 @@ class HooksControllerTest < ActionController::TestCase
     assert_equal Subject.count, 1
   end
 
+  test 'check events refresh the whole commit even when one job succeeds' do
+    notification = create(:notification, user: create(:user))
+    sha = 'a10867b14bb761a232cd80139fbd4c0d33264240'
+    subject = create(:subject, sha: sha, url: notification.subject_url)
+    payload = { repository: { full_name: subject.repository_full_name }, action: 'completed' }
+
+    { 'check_run' => 'FAILURE', 'check_suite' => 'SUCCESS' }.each do |event, state|
+      stub_rollup(state)
+      @request.headers['X-GitHub-Event'] = event
+      Sidekiq.testing!(:inline) do
+        inline_sidekiq_status do
+          post :create, body: payload.merge(event => { head_sha: sha, conclusion: 'success' }).to_json
+        end
+      end
+      assert_equal state.downcase, subject.reload.status
+    end
+  end
+
   test 'status webhook payload' do
     stub_notifications_request
     stub_repository_request
@@ -116,9 +134,7 @@ class HooksControllerTest < ActionController::TestCase
                                sha: 'a10867b14bb761a232cd80139fbd4c0d33264240',
                                url: notification.subject_url)
 
-    statuses_url = "https://api.github.com/repos/Codertocat/Hello-World/commits/a10867b14bb761a232cd80139fbd4c0d33264240/status"
-    response = { status: 200, body: file_fixture('status_request.json'), headers: { 'Content-Type' => 'application/json' } }
-    stub_request(:get, statuses_url).and_return(response)
+    stub_rollup('FAILURE')
 
     send_webhook 'status'
     subject.reload

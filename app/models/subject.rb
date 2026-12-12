@@ -140,13 +140,14 @@ class Subject < ApplicationRecord
   end
 
   def update_status
-    if sha.present?
-      remote_status = download_status
-      if remote_status.present?
-        self.status = assign_status(remote_status)
-        self.save if changed?
-      end
-    end
+    return if sha.blank?
+    client = github_client
+    return unless client
+
+    self.status = CommitStatus.fetch(client, repository_full_name, sha)
+    save if changed?
+  rescue Octokit::ClientError
+    nil
   end
 
   def author_url_path
@@ -211,21 +212,6 @@ class Subject < ApplicationRecord
 
   def pushable_fields
     ['state', 'status', 'body', 'comment_count', 'draft']
-  end
-
-  def assign_status(remote_status)
-    if remote_status.state == 'pending'
-      remote_status.statuses.present? ? remote_status.state : nil
-    else
-      remote_status.state
-    end
-  end
-
-  def download_status
-    return unless github_client
-    github_client.combined_status(repository_full_name, sha)
-  rescue Octokit::ClientError
-    nil
   end
 
   #example https://api.github.com/repos/octobox/octobox/issues/1141/comments
