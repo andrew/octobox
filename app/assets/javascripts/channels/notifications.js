@@ -1,5 +1,5 @@
 document.addEventListener("turbolinks:load", function () {
-  if (document.querySelectorAll("meta[name='push_notifications']").length > 0) {
+  if (!App.notifications && document.querySelector("meta[name='push_notifications']")) {
     App.notifications = App.cable.subscriptions.create("NotificationsChannel", {
       received: function(data) {
         var el = '#notification-'+data.id;
