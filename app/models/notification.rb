@@ -83,6 +83,11 @@ class Notification < ApplicationRecord
     notifications.update_all(archived: value)
     return unless user && value
 
+    archived_at = Time.current.utc.iso8601(6)
+    github_ids.each_slice(100) do |ids|
+      Rails.logger.info("notification_archive user_id=#{user.id} archived_at=#{archived_at} github_ids=#{ids.join(',')}")
+    end
+
     if undo_action
       ArchiveWorker.perform_in(NotificationUndoAction::ARCHIVE_DELAY, user.id, github_ids, undo_action.id)
     else
@@ -180,9 +185,20 @@ class Notification < ApplicationRecord
       # Save after the repository so a failure there leaves the notification
       # unsaved, and the next sync still sees changes and redoes every step.
       update_repository(api_response)
-      save(touch: false)
+      if save(touch: false) && saved_change_to_archived?(from: true, to: false)
+        log_sync_unarchive
+      end
       update_subject
     end
+  end
+
+  def log_sync_unarchive
+    Rails.logger.info(
+      "notification_sync_unarchive user_id=#{user_id} github_id=#{github_id} " \
+      "previous_updated_at=#{updated_at_before_last_save&.utc&.iso8601} incoming_updated_at=#{updated_at.utc.iso8601} " \
+      "subject_type=#{subject_type} state=#{subject&.state || 'unknown'} " \
+      "latest_comment_changed=#{saved_change_to_latest_comment_url?}"
+    )
   end
 
   def github_app_installed?

@@ -25,6 +25,37 @@ class SyncNotificationsWorkerTest < ActiveSupport::TestCase
     assert_equal ["#{@user.github_login} synced their notifications"], output.lines(chomp: true)
   end
 
+  test 'logs the archive and a single sync reopening for a merged PR without a new comment' do
+    stub_fetch_subject_enabled(value: false)
+    thread = JSON.parse(file_fixture('morty_notifications.json').read).find { |n| n['subject']['type'] == 'PullRequest' }
+    stub_notifications_request(body: [thread].to_json)
+    worker = SyncNotificationsWorker.new
+    worker.perform(@user.id)
+    notification = @user.notifications.find_by!(github_id: thread['id'])
+    create(:subject, url: notification.subject_url, state: 'merged')
+    previous = notification.updated_at.utc.iso8601
+
+    freeze_time do
+      output = capture_rails_log do
+        undo = NotificationUndoAction.record_archive!(@user, @user.notifications)
+        Notification.archive(@user.notifications, true, undo_action: undo)
+        worker.perform(@user.id)
+        assert notification.reload.archived?
+        thread['updated_at'] = (notification.updated_at + 1.minute).utc.iso8601
+        stub_notifications_request(body: [thread].to_json)
+        worker.perform(@user.id)
+      end
+
+      refute notification.reload.archived?
+      assert_includes output, "notification_archive user_id=#{@user.id} archived_at=#{Time.current.utc.iso8601(6)} github_ids=#{notification.github_id}"
+      events = output.lines.grep(/notification_sync_unarchive/)
+      assert_equal 1, events.size
+      assert_includes events.first, "user_id=#{@user.id} github_id=#{notification.github_id}"
+      assert_includes events.first, "previous_updated_at=#{previous} incoming_updated_at=#{thread['updated_at']}"
+      assert_includes events.first, 'subject_type=PullRequest state=merged latest_comment_changed=false'
+    end
+  end
+
   test 'logs an unauthorized sync on a single line' do
     DownloadService.any_instance.stubs(:download).raises(Octokit::Unauthorized)
 
