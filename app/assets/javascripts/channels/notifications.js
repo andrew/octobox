@@ -10,7 +10,8 @@ document.addEventListener("turbolinks:load", function () {
             document.querySelector(el).querySelector("input[type=checkbox]").checked = true;
           }
         }
-        if(document.querySelector('#notification-thread').getAttribute('data-id') == data.id){
+        var thread = document.querySelector('#notification-thread');
+        if (thread && thread.getAttribute('data-id') == data.id) {
           document.querySelector('#thread-subject').innerHTML = data.subject;
         }
 
