@@ -5,7 +5,7 @@ class CommentsChannel < ApplicationCable::Channel
         reject
     else
       subject = current_user.notifications.find(params[:notification]).subject
-      stream_for subject
+      stream_from "comments:#{subject.id}"
     end
   end
 
