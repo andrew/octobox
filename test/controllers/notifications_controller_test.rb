@@ -1214,6 +1214,14 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_select '.pinned_search', {count: 3}
   end
 
+  test "shows the pinned search name in the active filters" do
+    sign_in_as(@user)
+    create(:pinned_search, user: @user, name: "Archivable", query: "state:merged,closed inbox:true starred:false")
+
+    get root_path, params: { q: "inbox:true state:merged,closed starred:false " }
+    assert_select ".filter-options a", text: "Search: Archivable"
+  end
+
   test 'highlights active saved searches in sidebar' do
     sign_in_as(@user)
     create(:pinned_search, user: @user)
@@ -1235,6 +1243,7 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     create(:pinned_search, user: @user)
     get '/?q=foo'
+    assert_select '.filter-options a', text: 'Search: foo'
     assert_response :success
     assert_select '.new_pinned_search', {count: 1}
   end

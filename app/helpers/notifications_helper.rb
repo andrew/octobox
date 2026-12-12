@@ -293,11 +293,10 @@ module NotificationsHelper
     query.split(' ').sort == other_query.split(' ').sort
   end
 
-  def search_pinned?(query)
+  def matching_pinned_search(query)
     return unless query.present?
-    return false if current_user.pinned_searches.empty?
 
-    current_user.pinned_searches.any? do |pinned_search|
+    current_user.pinned_searches.find do |pinned_search|
       search_query_matches?(query, pinned_search.query)
     end
   end
