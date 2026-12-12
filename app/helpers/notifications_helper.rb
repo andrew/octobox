@@ -20,6 +20,7 @@ module NotificationsHelper
     'RepositoryInvitation'         => 'mail',
     'Issue'                        => 'issue-opened',
     'PullRequest'                  => 'git-pull-request',
+    'Discussion'                   => 'comment-discussion',
     'Commit'                       => 'git-commit',
     'Release'                      => 'tag',
     'RepositoryVulnerabilityAlert' => 'alert'
@@ -166,13 +167,22 @@ module NotificationsHelper
     notification_param_keys.all?{|param| params[param].blank? }
   end
 
+  def draft_pull_request?(notification)
+    notification.subject_type == 'PullRequest' && notification.state == 'open' && notification.draft?
+  end
+
+  def show_locked_icon?(notification)
+    notification.state == 'open' && %w[Issue PullRequest].include?(notification.subject_type) && notification.subject.locked?
+  end
+
   def notification_icon(notification)
     subject_type = notification.subject_type
-    state = notification.user.try(:github_app_authorized?) ? notification.state : nil
+    state = notification.state
     return 'issue-closed' if subject_type == 'Issue' && state == 'closed'
-    return 'git-pull-request-draft' if subject_type == 'PullRequest' && notification.draft?
+    return 'git-pull-request-draft' if draft_pull_request?(notification)
     return 'git-merge' if subject_type == 'PullRequest' && state == 'merged'
     return 'git-pull-request-closed' if subject_type == 'PullRequest' && state == 'closed'
+    return subject_type == 'Issue' ? 'issue-locked' : 'git-pull-request-locked' if show_locked_icon?(notification)
     subject_type_icon(subject_type)
   end
 
@@ -181,14 +191,15 @@ module NotificationsHelper
   end
 
   def notification_icon_title(notification)
-    return "Draft #{notification.subject_type.underscore.humanize.downcase}" if notification.draft?
+    return 'Draft pull request' if draft_pull_request?(notification)
+    return "Open #{notification.subject_type.underscore.humanize.downcase} (locked)" if show_locked_icon?(notification)
     return notification.subject_type.underscore.humanize if notification.state.blank?
     "#{notification.state.underscore.humanize} #{notification.subject_type.underscore.humanize.downcase}"
   end
 
   def notification_icon_color(notification)
     return unless notification.display_subject?
-    return 'text-draft' if notification.draft?
+    return 'text-draft' if draft_pull_request?(notification)
     return 'text-subscribed' if notification.state == 'closed' && notification.subject_type == 'Issue'
     {
       'open' => 'text-success',
@@ -339,14 +350,14 @@ module NotificationsHelper
   end
 
   def notification_button_title(notification)
-    return 'Draft' if notification.draft?
+    return 'Draft' if draft_pull_request?(notification)
     return notification.subject_type.underscore.humanize if notification.state.blank?
     notification.state.underscore.humanize
   end
 
   def notification_button_color(notification)
     return unless notification.display_subject?
-    return 'btn-draft' if notification.draft?
+    return 'btn-draft' if draft_pull_request?(notification)
     {
       'open' => 'btn-success',
       'closed' => 'btn-danger',

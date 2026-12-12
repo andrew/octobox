@@ -545,6 +545,52 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'discussions have an icon in the sidebar and inbox' do
+    sign_in_as(@user)
+    discussion = create(:notification, user: @user, subject_type: 'Discussion',
+                        subject_url: 'https://api.github.com/repos/octobox/octobox/discussions/123')
+
+    get '/'
+    assert_select 'svg.sidebar-icon.octicon-comment-discussion'
+    assert_select "#notification-#{discussion.id} .octicon-comment-discussion"
+  end
+
+  test 'inbox icons use visible subject state without a GitHub App token' do
+    sign_in_as(@user)
+    Octobox.config.stubs(:fetch_subject).returns(true)
+    icons = {
+      'issue-locked' => ['Issue', { locked: true }],
+      'git-pull-request-locked' => ['PullRequest', { locked: true }],
+      'issue-closed' => ['Issue', { state: 'closed', locked: true }],
+      'git-pull-request-draft' => ['PullRequest', { draft: true, locked: true }],
+      'git-merge' => ['PullRequest', { state: 'merged' }]
+    }.transform_values do |type, attributes|
+      create(:notification, user: @user, subject_type: type, subject_url: create(:subject, **attributes).url)
+    end
+
+    get '/'
+    icons.each do |icon, notification|
+      assert_select "#notification-#{notification.id} .octicon-#{icon}"
+    end
+  end
+
+  test 'a closed draft pull request appears closed in the inbox and thread' do
+    sign_in_as(@user)
+    Octobox.config.stubs(:fetch_subject).returns(true)
+    subject = create(:subject, state: 'closed', draft: true)
+    notification = create(:notification, user: @user, subject_type: 'PullRequest', subject_url: subject.url)
+
+    get '/'
+    assert_select "#notification-#{notification.id} .text-danger .octicon-git-pull-request-closed" do |icons|
+      assert_equal 'Closed pull request', icons.first['title']
+    end
+
+    get notification_path(notification)
+    assert_select 'a.btn-danger', text: /Closed/ do
+      assert_select '.octicon-git-pull-request-closed'
+    end
+  end
+
   test 'counts notifications for each sidebar filter' do
     sign_in_as(@user)
     Notification.where(user: @user).delete_all
