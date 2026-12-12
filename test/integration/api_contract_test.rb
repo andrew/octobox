@@ -1,0 +1,90 @@
+require 'test_helper'
+
+class ApiContractTest < ActionDispatch::IntegrationTest
+  SPEC = YAML.safe_load_file(Rails.root.join('openapi.yaml'))
+
+  OPERATIONS = SPEC.fetch('paths').each_with_object({}) do |(path, methods), operations|
+    methods.except('parameters').each do |verb, action|
+      operations[action.fetch('operationId')] = [path, verb, action]
+    end
+  end
+
+  setup do
+    stub_fetch_subject_enabled
+    stub_include_comments
+    stub_background_jobs_enabled
+    @user = create(:user)
+    @headers = { 'Authorization' => "Bearer #{@user.api_token}" }
+    @subject = create(:subject)
+    @notification = create(:notification, user: @user, subject: @subject)
+  end
+
+  test 'profile and saved search responses follow the published schemas' do
+    assert_equal @user.id, request_api('ReturnUserProfile').dig('user', 'id')
+    search = request_api('CreatePinnedSearch', params: { pinned_search: { name: 'Mine', query: 'inbox:true' } })
+    assert_includes request_api('ReturnPinnedSearches')['pinned_searches'], search
+    request_api('UpdateUser', id: @user.id, params: { user: { refresh_interval: 60_000 } })
+    assert_equal 60_000, @user.reload.refresh_interval
+  end
+
+  test 'documented bulk requests change only the selected records' do
+    other = create(:notification, user: @user)
+    extra = create(:notification, user: @user)
+    request_api('MarkRead', query: "id[]=#{other.id}&id[]=#{extra.id}")
+    assert @notification.reload.unread?
+    refute other.reload.unread?
+    refute extra.reload.unread?
+    request_api('DeleteNotifications', query: 'id[]=all&q=unread%3Atrue')
+    assert_equal [other.id, extra.id].sort, @user.notifications.ids.sort
+  end
+
+  test 'invalid paging and missing settings return JSON errors' do
+    request_api('ReturnNotifications', params: { per_page: 101 }, status: 404)
+    request_api('UpdateUser', id: @user.id, params: { user: 'invalid' }, status: 400)
+  end
+
+  def request_api(operation, id: nil, query: nil, params: {}, status: 200, headers: @headers)
+    path, verb, action = OPERATIONS.fetch(operation)
+    url = path.sub('{id}', id.to_s)
+    url += "?#{query}" if query
+    process verb.to_sym, url, params: params, headers: headers, as: (:json unless verb == 'get' || query)
+    assert_response status
+    expected = resolve(action.fetch('responses').fetch(status.to_s))
+    unless expected['content']
+      assert_empty response.body
+      return
+    end
+    assert_equal 'application/json', response.media_type
+    assert_schema expected.dig('content', response.media_type, 'schema'), response.parsed_body
+    response.parsed_body
+  end
+
+  def resolve(schema)
+    schema['$ref'] ? SPEC.dig(*schema['$ref'].split('/').drop(1)) : schema
+  end
+
+  def assert_schema(schema, value)
+    schema = resolve(schema)
+    return if value.nil? && schema['nullable']
+
+    case schema.fetch('type')
+    when 'object'
+      assert_kind_of Hash, value
+      assert_empty schema.fetch('required', []) - value.keys
+      value.each do |key, item|
+        assert_schema schema.dig('properties', key) || schema.fetch('additionalProperties'), item
+      end
+    when 'array'
+      assert_kind_of Array, value
+      value.each { |item| assert_schema schema.fetch('items'), item }
+    when 'boolean'
+      assert_includes [true, false], value
+    when 'integer'
+      assert_kind_of Integer, value
+    when 'string'
+      assert_kind_of String, value
+    else
+      flunk "Unsupported schema #{schema.inspect}"
+    end
+  end
+end

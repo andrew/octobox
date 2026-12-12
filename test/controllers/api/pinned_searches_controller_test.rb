@@ -47,10 +47,9 @@ class ApiPinnedSearchesControllerTest < ActionDispatch::IntegrationTest
   test 'will only update saved searches owned by the current user' do
     other_user = create(:user)
     pinned_search = create(:pinned_search, user: other_user)
-    assert_raises ActiveRecord::RecordNotFound do
-      put api_pinned_search_path(pinned_search), params: { pinned_search: {name: 'Work', query: pinned_search.query + " type:issue"} }, headers: { 'Authorization' => "Bearer #{@user.api_token}" }
-      assert_response :not_found
-    end
+    put api_pinned_search_path(pinned_search), params: { pinned_search: {name: 'Work', query: pinned_search.query + " type:issue"} }, headers: { 'Authorization' => "Bearer #{@user.api_token}" }
+    assert_response :not_found
+    assert_equal 'not found', response.parsed_body['error']
   end
 
   test 'will delete a saved search' do
@@ -63,10 +62,9 @@ class ApiPinnedSearchesControllerTest < ActionDispatch::IntegrationTest
   test 'will only delete saved searches owned by the current user' do
     other_user = create(:user)
     pinned_search = create(:pinned_search, user: other_user)
-    assert_raises ActiveRecord::RecordNotFound do
-      delete "/api/pinned_searches/#{pinned_search.id}", headers: { 'Authorization' => "Bearer #{@user.api_token}" }
-      assert_response :not_found
-    end
+    delete "/api/pinned_searches/#{pinned_search.id}", headers: { 'Authorization' => "Bearer #{@user.api_token}" }
+    assert_response :not_found
+    assert_equal 'not found', response.parsed_body['error']
 
     assert_equal other_user.pinned_searches.count, 4
   end

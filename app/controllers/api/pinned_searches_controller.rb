@@ -117,6 +117,6 @@ class Api::PinnedSearchesController < Api::ApplicationController
   private
 
   def pinned_search_params
-    params.require(:pinned_search).permit(:query, :name)
+    params.expect(pinned_search: [:query, :name])
   end
 end
