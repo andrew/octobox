@@ -79,8 +79,9 @@ class Notification < ApplicationRecord
     value = ActiveRecord::Type::Boolean.new.cast(value)
     value = true if value.nil?
     user = notifications.first.try(:user)
-    github_ids = notifications.pluck(:github_id)
-    notifications.update_all(archived: value)
+    rows = notifications.pluck(:id, :github_id)
+    github_ids = rows.map(&:last)
+    where(id: rows.map(&:first)).update_all(archived: value)
     return unless user && value
 
     archived_at = Time.current.utc.iso8601(6)
