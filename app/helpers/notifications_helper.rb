@@ -299,16 +299,15 @@ module NotificationsHelper
   end
 
   def search_query_matches?(query, other_query)
-    query = Search.new(query: query, scope: {}).to_query
-    other_query = Search.new(query: other_query, scope: {}).to_query
+    query = Search.new(query: query, scope: {}, params: { q: query }).to_query
+    other_query = Search.new(query: other_query, scope: {}, params: { q: other_query }).to_query
     query.split(' ').sort == other_query.split(' ').sort
   end
 
-  def search_pinned?(query)
+  def matching_pinned_search(query)
     return unless query.present?
-    return false if current_user.pinned_searches.empty?
 
-    current_user.pinned_searches.any? do |pinned_search|
+    current_user.pinned_searches.find do |pinned_search|
       search_query_matches?(query, pinned_search.query)
     end
   end

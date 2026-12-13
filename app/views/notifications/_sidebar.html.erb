@@ -43,7 +43,7 @@
         <% end %>
       </li>
     <% end %>
-    <% if any_active_filters? && !search_pinned?(@search.to_query) %>
+    <% if any_active_filters? && !matching_pinned_search(@search.to_query) %>
       <li  role="presentation" class="nav-item">
         <%= link_to settings_path(q: @search.to_query, anchor: 'pinned-searches'), class: 'nav-link new_pinned_search' do %>
           <%= octicon 'pin', height: 16, class: 'sidebar-icon' %>
