@@ -9,11 +9,14 @@ class SearchParser
     @operators = {}
 
     ss = StringScanner.new(query)
+    freetext = []
 
     loop do
       # scan for key
+      start = ss.pos
       ss.scan_until(/([^'"]?\-?\w+):\s?/)
       if ss.captures
+        freetext << query.byteslice(start, ss.pos - ss.matched_size - start)
         key = ss.captures[0].strip.to_sym
         @operators[key] ||= []
 
@@ -26,7 +29,8 @@ class SearchParser
       end
     end
 
-    @freetext = ss.rest.strip
+    freetext << ss.rest
+    @freetext = freetext.map(&:strip).reject(&:empty?).join(' ')
   end
 
   def [](key)

@@ -42,6 +42,25 @@ class SearchParserTest < ActiveSupport::TestCase
     assert_equal search.freetext, freetext
   end
 
+  test 'before one option' do
+    search = SearchParser.new 'fix bug repo:octobox/octobox'
+    assert_equal 'fix bug', search.freetext
+    assert_equal ['octobox/octobox'], search[:repo]
+  end
+
+  test 'before, between and after options' do
+    search = SearchParser.new 'one inbox:true two state:open,closed three'
+    assert_equal 'one two three', search.freetext
+    assert_equal ['true'], search[:inbox]
+    assert_equal ['open', 'closed'], search[:state]
+  end
+
+  test 'non-ascii text before an option' do
+    search = SearchParser.new 'café señor label:"help wanted"'
+    assert_equal 'café señor', search.freetext
+    assert_equal ['help wanted'], search[:label]
+  end
+
   test 'only one as string' do
     query = 'operator: value'
     search = SearchParser.new query

@@ -181,6 +181,15 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal assigns(:notifications).length, 5
   end
 
+  test 'searches free text written before a filter' do
+    sign_in_as(@user)
+    2.times.each { create(:notification, user: @user, archived: true, subject_title: 'release-1') }
+    create(:notification, user: @user, archived: true, subject_title: 'other')
+
+    get root_path, params: { q: 'release archived:true' }
+    assert_equal 2, assigns(:notifications).length
+  end
+
   test 'shows only 20 notifications per page' do
     sign_in_as(@user)
     25.times.each { create(:notification, user: @user, archived: false) }
