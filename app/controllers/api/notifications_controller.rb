@@ -2,6 +2,7 @@ class Api::NotificationsController < Api::ApplicationController
   include NotificationsConcern
 
   before_action :authenticate_user!
+  before_action :drop_false_view_flags
 
   # Return a listing of notifications, including a summary of unread repos, notification reasons, and notification types
   #
@@ -69,7 +70,10 @@ class Api::NotificationsController < Api::ApplicationController
   #   }
   #
   def index
-    load_notifications
+    scope = load_notifications(notifications_for_presentation.newest.order(id: :desc))
+    return if performed?
+
+    @types, @reasons, @unread_repositories = scope.api_facet_counts
   end
 
   # Star a notification
@@ -255,6 +259,12 @@ class Api::NotificationsController < Api::ApplicationController
   end
 
   private
+
+  def drop_false_view_flags
+    %i[starred archive].each do |key|
+      params.delete(key) if ActiveModel::Type::Boolean.new.cast(params[key]) == false
+    end
+  end
 
   def restrict_per_page
     per_page = per_page_param || DEFAULT_PER_PAGE
