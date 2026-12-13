@@ -48,7 +48,7 @@ paths:
           in: query
           description: |
             Without a query or a view filter, results cover the inbox. A query also
-            searches the archive unless you include inbox:true. Put title words last.
+            searches the archive unless you include inbox:true.
 
             Filter by repo, owner (also org or user), type, reason, state, label,
             assignee, status, author or number. Separate alternatives with commas

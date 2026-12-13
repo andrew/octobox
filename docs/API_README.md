@@ -12,7 +12,7 @@ curl --get "$OCTOBOX_URL/api/notifications.json" \
 
 ## Search and pagination
 
-Without filters, the list shows your inbox. A search with `q` includes archived notifications unless you add `inbox:true`. Put title words after the filters, as in `repo:octobox/octobox -author:dependabot pagination`.
+Without filters, the list shows your inbox. A search with `q` includes archived notifications unless you add `inbox:true`. Add title words to search subject titles, as in `repo:octobox/octobox -author:dependabot pagination`.
 
 | Filter | Example |
 | --- | --- |

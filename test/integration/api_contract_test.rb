@@ -56,6 +56,12 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal [archived.id], request_api('ReturnNotifications', params: flags.merge(q: 'archived:true'))['notifications'].pluck('id')
   end
 
+  test 'false flags leave bulk actions on the inbox' do
+    starred = create(:notification, user: @user, archived: true, starred: true)
+    request_api('DeleteNotifications', query: 'id[]=all&starred=false&archive=false')
+    assert_equal [starred.id], @user.notifications.ids
+  end
+
   test 'invalid paging and missing settings return JSON errors' do
     request_api('ReturnNotifications', params: { per_page: 101 }, status: 404)
     request_api('UpdateUser', id: @user.id, params: { user: 'invalid' }, status: 400)
