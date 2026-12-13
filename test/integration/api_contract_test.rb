@@ -43,6 +43,36 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     request_api('UpdateUser', id: @user.id, params: { user: 'invalid' }, status: 400)
   end
 
+  test 'GitHub failures return a JSON error' do
+    User.any_instance.stubs(:sync_notifications).raises(Octokit::Unauthorized)
+    assert_kind_of String, request_api('SyncCheck', status: 503)['error']
+  end
+
+  test 'notification responses follow the published schemas' do
+    assert_equal [@notification.id], request_api('ReturnNotifications')['notifications'].pluck('id')
+    request_api('StarNotification', id: @notification.id)
+    assert @notification.reload.starred?
+    request_api('StarNotification', id: 0, status: 404)
+    assert_equal 1, request_api('ReturnUnreadCount')['count']
+    request_api('SyncCheck')
+    request_api('Syncing')
+    request_api('MuteNotifications', query: "id[]=#{@notification.id}")
+    assert @notification.reload.muted_at
+    request_api('ArchiveNotifications', query: "id[]=#{@notification.id}&value=false")
+    refute @notification.reload.archived?
+  end
+
+  test 'saved search and account changes follow the published schemas' do
+    search = @user.pinned_searches.first
+    assert_equal search.id, request_api('ReturnPinnedSearch', id: search.id)['id']
+    assert_equal 'Renamed', request_api('UpdatePinnedSearch', id: search.id, params: { pinned_search: { name: 'Renamed' } })['name']
+    request_api('UpdatePinnedSearch', id: search.id, params: { pinned_search: { name: '' } }, status: 422)
+    request_api('DeletePinnedSearch', id: search.id)
+    request_api('ReturnPinnedSearch', id: search.id, status: 404)
+    request_api('DeleteUser', id: @user.id)
+    refute User.exists?(@user.id)
+  end
+
   def request_api(operation, id: nil, query: nil, params: {}, status: 200, headers: @headers)
     path, verb, action = OPERATIONS.fetch(operation)
     url = path.sub('{id}', id.to_s)

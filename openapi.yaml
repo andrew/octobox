@@ -55,7 +55,6 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/notifications'}
         '302': {description: Page beyond the end. Follow the Location header.}
-        '400': {$ref: '#/components/responses/error'}
         '404': {$ref: '#/components/responses/error'}
         '401': {$ref: '#/components/responses/error'}
   /api/notifications/lookup.json:
@@ -103,7 +102,6 @@ paths:
       responses:
         '200': {description: Request processed}
         '401': {$ref: '#/components/responses/error'}
-        '400': {$ref: '#/components/responses/error'}
   /api/notifications/delete_selected.json:
     post:
       tags: [Notifications]
@@ -115,7 +113,6 @@ paths:
       responses:
         '200': {description: Request processed}
         '401': {$ref: '#/components/responses/error'}
-        '400': {$ref: '#/components/responses/error'}
   /api/notifications/mute_selected.json:
     post:
       tags: [Notifications]
@@ -127,7 +124,6 @@ paths:
       responses:
         '200': {description: Request processed}
         '401': {$ref: '#/components/responses/error'}
-        '400': {$ref: '#/components/responses/error'}
   /api/notifications/mark_read_selected.json:
     post:
       tags: [Notifications]
@@ -139,7 +135,6 @@ paths:
       responses:
         '200': {description: Request processed}
         '401': {$ref: '#/components/responses/error'}
-        '400': {$ref: '#/components/responses/error'}
   /api/notifications/sync.json:
     post:
       tags: [Notifications]

@@ -10,7 +10,7 @@ class Api::ApplicationController < ApplicationController
   end
 
   def handle_exception(exception, status, message = '')
-    Rails.logger.error("[#{controller_name}##{action_name}] #{exception.class}")
+    Rails.logger.error("[#{controller_name}##{action_name}] #{exception.class}: #{exception.message}")
     render json: { error: message }, status: status
   end
 
