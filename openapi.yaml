@@ -323,7 +323,7 @@ components:
     filter:
       name: q
       in: query
-      description: Use the notification search syntax. Filters apply only to id[]=all.
+      description: Use the notification search syntax. Filters apply only to id[]=all. Include inbox:true to limit the selection to the inbox; other queries also match archived notifications.
       schema: {type: string}
   requestBodies:
     search:

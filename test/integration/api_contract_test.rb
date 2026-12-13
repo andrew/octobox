@@ -44,7 +44,8 @@ class ApiContractTest < ActionDispatch::IntegrationTest
   end
 
   test 'GitHub failures return a JSON error' do
-    User.any_instance.stubs(:sync_notifications).raises(Octokit::Unauthorized)
+    Octobox.stubs(:background_jobs_enabled?).returns(false)
+    DownloadService.any_instance.stubs(:download).raises(Octokit::BadGateway)
     assert_kind_of String, request_api('SyncCheck', status: 503)['error']
   end
 
