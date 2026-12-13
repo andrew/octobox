@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 class Api::UsersController < Api::ApplicationController
-include UsersConcern
+  include UsersConcern
 
   before_action :ensure_correct_user
 
@@ -36,6 +36,7 @@ include UsersConcern
   #   HEAD OK
   #
   def update
+    raise ActionController::ParameterMissing, :user unless params[:user].is_a?(ActionController::Parameters)
     if current_user.update(update_user_params)
       if params[:user][:regenerate_api_token]
         current_user.regenerate_api_token

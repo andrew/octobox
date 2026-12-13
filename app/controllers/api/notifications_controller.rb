@@ -13,11 +13,11 @@ class Api::NotificationsController < Api::ApplicationController
   # * +:per_page+ - The number of results you would like to return per page. Max 100, default 20.
   # * +:starred+ - Return only the user's starred notifications
   # * +:archive+ - Return only the user's archived notifications
-  # * +:q+ - Search by subject title of the notification
+  # * +:q+ - Search by title and filters such as inbox:true reason:mention
   #
   # ==== Notes
   #
-  # If the +:per_page+ paremeter is set to more than 100, a 404 will be returned
+  # If the +:per_page+ parameter is set to more than 100, a 404 will be returned
   #
   # ==== Example
   #
@@ -79,7 +79,7 @@ class Api::NotificationsController < Api::ApplicationController
   # ==== Example
   #
   # <code>POST api/notifications/:id/star.json</code>
-  #   HEAD 204
+  #   HEAD 200
   #
   def star
     find_notification
@@ -92,7 +92,7 @@ class Api::NotificationsController < Api::ApplicationController
   # ==== Example
   #
   # <code>POST api/notifications/syncing.json</code>
-  #   {} 204 (ok)
+  #   {"error":null} 200 (ok)
   #
   # <code>POST api/notifications/syncing.json</code>
   #   {} 423 (locked)
@@ -112,7 +112,7 @@ class Api::NotificationsController < Api::ApplicationController
   # ==== Example
   #
   # <code>POST api/notifications/sync.json</code>
-  #   HEAD 204
+  #   {} 200
   #
   def sync
     if Octobox.background_jobs_enabled?
@@ -188,12 +188,12 @@ class Api::NotificationsController < Api::ApplicationController
   #
   # ==== Parameters
   #
-  # * +:id+ - An array of IDs of notifications you'd like to mute. If ID is 'all', all notifications will be muted
+  # * +:id+ - An array of IDs of notifications you'd like to mute. Use id[]=all for every match. Selected notifications will be muted
   #
   # ==== Example
   #
-  # <code>POST api/notifications/mute_selected.json?id=all</code>
-  #   HEAD 204
+  # <code>POST api/notifications/mute_selected.json?id[]=all</code>
+  #   HEAD 200
   #
   def mute_selected
     Notification.mute(selected_notifications)
@@ -206,12 +206,12 @@ class Api::NotificationsController < Api::ApplicationController
   #
   # ==== Parameters
   #
-  # * +:id+ - An array of IDs of notifications you'd like to archive. If ID is 'all', all notifications will be archived
+  # * +:id+ - An array of IDs of notifications you'd like to archive. Use id[]=all for every match. Selected notifications will be archived
   #
   # ==== Example
   #
-  # <code>POST api/notifications/archive_selected.json?id=all</code>
-  #   HEAD 204
+  # <code>POST api/notifications/archive_selected.json?id[]=all</code>
+  #   HEAD 200
   #
   def archive_selected
     Notification.archive(selected_notifications, params[:value])
@@ -224,12 +224,12 @@ class Api::NotificationsController < Api::ApplicationController
   #
   # ==== Parameters
   #
-  # * +:id+ - An array of IDs of notifications you'd like to mark as read. If ID is 'all', all notifications will be marked as read
+  # * +:id+ - An array of IDs of notifications you'd like to mark as read. Use id[]=all for every match. Selected notifications will be marked as read
   #
   # ==== Example
   #
-  # <code>POST api/notifications/mark_read_selected.json?id=all</code>
-  #   HEAD 204
+  # <code>POST api/notifications/mark_read_selected.json?id[]=all</code>
+  #   HEAD 200
   #
   def mark_read_selected
     Notification.mark_read(selected_notifications)
@@ -242,12 +242,12 @@ class Api::NotificationsController < Api::ApplicationController
   #
   # ==== Parameters
   #
-  # * +:id+ - An array of IDs of notifications you'd like to delete. If ID is 'all', all notifications will be deleted
+  # * +:id+ - An array of IDs of notifications you'd like to delete. Use id[]=all for every match. Selected notifications will be deleted
   #
   # ==== Example
   #
-  # <code>POST api/notifications/delete_selected.json?id=all</code>
-  #   HEAD 204
+  # <code>POST api/notifications/delete_selected.json?id[]=all</code>
+  #   HEAD 200
   #
   def delete_selected
     selected_notifications.delete_all

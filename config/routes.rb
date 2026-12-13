@@ -12,7 +12,7 @@ Rails.application.routes.draw do
   root to: 'notifications#index'
 
   namespace :api do
-    resources :notifications, defaults: { format: 'json' } do
+    resources :notifications, only: [:index], defaults: { format: 'json' } do
       collection do
         post :archive_selected
         post :sync
@@ -40,7 +40,7 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :pinned_searches, defaults: { format: 'json' }
+    resources :pinned_searches, except: [:new, :edit], defaults: { format: 'json' }
   end
 
   get '/404', to: 'errors#not_found'
