@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SearchParser
+  VALUE = /["'][^"']+["']|[^"'\s,]+/
+
   attr_accessor :freetext
   attr_accessor :operators
 
@@ -21,9 +23,8 @@ class SearchParser
         @operators[key] ||= []
 
         # scan for value
-        value = ss.scan(/(("|')[^"']+('|")|(\+))|[^"'\s]+/)
-        break if value.nil?
-        value.split(',').each{ |v| @operators[key] << v.strip }
+        values = ss.scan(/,*(?:#{VALUE}(?:,+#{VALUE})*,*)?/)
+        @operators[key].concat(values.scan(VALUE))
       else
         break
       end

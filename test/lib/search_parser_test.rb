@@ -110,6 +110,30 @@ class SearchParserTest < ActiveSupport::TestCase
     assert_equal search[:user_id], ['1','2','3','4']
   end
 
+  test 'explodes the comma between quoted and unquoted values' do
+    search = SearchParser.new 'label:"help wanted",bug,\'good first issue\' pagination'
+    assert_equal ['help wanted', 'bug', 'good first issue'], search[:label]
+    assert_equal 'pagination', search.freetext
+  end
+
+  test 'explodes the comma when a quoted value comes last' do
+    search = SearchParser.new 'label:bug,"help wanted"'
+    assert_equal ['bug', 'help wanted'], search[:label]
+    assert_equal '', search.freetext
+  end
+
+  test 'keeps a comma inside quotes' do
+    search = SearchParser.new 'label:"needs triage, later",bug'
+    assert_equal ['needs triage, later', 'bug'], search[:label]
+  end
+
+  test 'ignores stray commas around values' do
+    search = SearchParser.new 'label:,bug,,docs, state:open'
+    assert_equal ['bug', 'docs'], search[:label]
+    assert_equal ['open'], search[:state]
+    assert_equal '', search.freetext
+  end
+
   test 'allows - in prefix' do
     query = '-repo:octobox/octobox,foo/bar'
     search = SearchParser.new query

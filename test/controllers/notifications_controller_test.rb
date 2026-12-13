@@ -999,6 +999,20 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal assigns(:notifications).length, 1
   end
 
+  test 'search results can filter by quoted and unquoted labels together' do
+    sign_in_as(@user)
+    matching = ['help wanted', 'bug'].map do |name|
+      notification = create(:notification, user: @user)
+      create(:label, subject: create(:subject, notifications: [notification]), name: name)
+      notification.id
+    end
+    other = create(:notification, user: @user)
+    create(:label, subject: create(:subject, notifications: [other]), name: 'feature')
+
+    get root_path, params: { q: 'label:"help wanted",bug' }
+    assert_equal matching.sort, assigns(:notifications).map(&:id).sort
+  end
+
   test 'search results can filter by multiple labels' do
     sign_in_as(@user)
     notification1 = create(:notification, user: @user)
