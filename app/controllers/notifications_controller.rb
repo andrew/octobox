@@ -102,7 +102,8 @@ class NotificationsController < ApplicationController
   end
 
   def archive_selected
-    notifications = selected_notifications
+    # Fix the set once so the undo record and the archive cover the same rows
+    notifications = current_user.notifications.where(id: selected_notifications.pluck(:id))
     undo_action = record_archive_undo_action(notifications)
 
     Notification.archive(notifications, params[:value], undo_action: undo_action)

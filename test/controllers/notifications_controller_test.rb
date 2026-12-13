@@ -326,6 +326,24 @@ class NotificationsControllerTest < ActionDispatch::IntegrationTest
     assert notification3.reload.archived?
   end
 
+  test 'archiving all leaves notifications that arrive after the undo snapshot' do
+    sign_in_as(@user)
+    notification = create(:notification, user: @user, archived: false)
+    late = nil
+
+    stub_request(:delete, /https:\/\/api\.github\.com\/notifications\/threads/)
+    NotificationsController.any_instance.stubs(:record_archive_undo_action).with do |_|
+      late = create(:notification, user: @user, archived: false)
+      true
+    end.returns(nil)
+
+    post '/notifications/archive_selected', params: { id: ['all'], value: true }, xhr: true
+
+    assert_response :ok
+    assert notification.reload.archived?
+    refute late.reload.archived?
+  end
+
   test 'archives respects current filters' do
     sign_in_as(@user)
     notification1 = create(:notification, user: @user, archived: false, unread: false)

@@ -52,6 +52,24 @@ class NotificationTest < ActiveSupport::TestCase
     assert notification.reload.archived?
   end
 
+  test 'archive only archives the notifications whose GitHub ids it collected' do
+    user = create(:user)
+    notification = create(:notification, user: user, archived: false)
+    scope = user.notifications.where(archived: false)
+    rows = scope.pluck(:id, :github_id)
+    late = nil
+    scope.stubs(:pluck).with do |*|
+      late = create(:notification, user: user, archived: false)
+      true
+    end.returns(rows)
+
+    ArchiveWorker.expects(:perform_async_if_configured).with(user.id, [notification.github_id])
+    Notification.archive(scope, true)
+
+    assert notification.reload.archived?
+    refute late.reload.archived?
+  end
+
   test '#mute mutes multiple notifications' do
     user = create(:user)
 
