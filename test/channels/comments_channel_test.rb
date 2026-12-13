@@ -13,6 +13,18 @@ class CommentsChannelTest < ActionCable::Channel::TestCase
     assert_no_streams
   end
 
+  test "Reject subscriptions for a notification without a subject" do
+    user = create(:user)
+    notification = create(:notification, user: user)
+    notification.update_columns(subject_url: nil)
+
+    stub_connection(current_user: user)
+    subscribe notification: notification.id
+
+    assert subscription.rejected?
+    assert_no_streams
+  end
+
   test "receives comment webhooks when created" do
 
     user = create(:user)
