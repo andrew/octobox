@@ -9,6 +9,8 @@ module ApplicationCable
     private
 
     def find_verified_user
+      reject_unauthorized_connection if Octobox.maintenance_mode?
+
       if current_user = User.find_by(id: cookies.permanent.signed[:user_id])
         current_user
       else

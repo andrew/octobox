@@ -26,6 +26,14 @@ module ApplicationCable
       assert_reject_connection { connect }
     end
 
+    test 'rejects a signed in user during maintenance' do
+      cookies.signed[:user_id] = create(:user).id
+
+      set_env('MAINTENANCE', 'true') do
+        assert_reject_connection { connect }
+      end
+    end
+
     def add_permanent_to_test_cookie_jar
       cookies.define_singleton_method(:permanent) { self }
     end
