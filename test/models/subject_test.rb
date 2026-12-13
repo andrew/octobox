@@ -64,6 +64,20 @@ class SubjectTest < ActiveSupport::TestCase
     assert_nil subject.reload.status
   end
 
+  test 'sync_status updates every subject that shares the commit' do
+    sha = 'a10867b14bb761a232cd80139fbd4c0d33264240'
+    subjects = [901, 902].map do |number|
+      url = "https://api.github.com/repos/octobox/octobox/pulls/#{number}"
+      create(:notification, user: create(:user), subject_url: url)
+      create(:subject, url: url, sha: sha)
+    end
+
+    stub_rollup('SUCCESS')
+    Subject.sync_status(sha, 'octobox/octobox')
+
+    assert_equal %w[success success], subjects.map { |subject| subject.reload.status }
+  end
+
   test 'sync_status falls back to commit statuses on GraphQL permission errors' do
     stub_request(:post, 'https://api.github.com/graphql')
       .to_return(body: { data: { repository: nil }, errors: [{ type: 'FORBIDDEN' }] }.to_json,

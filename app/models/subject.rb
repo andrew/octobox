@@ -115,7 +115,7 @@ class Subject < ApplicationRecord
   end
 
   def self.sync_status(sha, repository_full_name)
-    where(repository_full_name: repository_full_name).find_by_sha(sha)&.update_status
+    where(repository_full_name: repository_full_name, sha: sha).each(&:update_status)
   end
 
   def self.sync_comments(remote_subject)
