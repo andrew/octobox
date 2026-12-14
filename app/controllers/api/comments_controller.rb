@@ -34,6 +34,7 @@ class Api::CommentsController < Api::ApplicationController
     if Octobox.background_jobs_enabled? || @subject.comments.where(id: comment.id).where.not(github_id: nil).exists?
       head :accepted
     else
+      comment.destroy
       render json: { error: 'Could not confirm delivery to GitHub' }, status: :bad_gateway
     end
   end

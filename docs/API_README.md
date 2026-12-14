@@ -29,7 +29,7 @@ Separate alternative values with commas and quote values that contain spaces. Pr
 
 Pages start at 1 and default to 20 records. Set `per_page` up to 100 and follow `pagination.total_pages`. Counts by type and reason cover all matching pages. The `unread_repositories` counts include only unread matches.
 
-For incremental reads, send `since` as an RFC 3339 timestamp with a time zone, such as `2026-01-01T12:00:00Z`. Results include only notifications whose `updated_at` is later than that instant. Local actions such as starring and archiving leave that timestamp unchanged. Keep the same cutoff through all pages before advancing it to the newest timestamp you received.
+For incremental reads, send `since` as an RFC 3339 timestamp with a time zone, such as `2026-01-01T12:00:00Z`. Results include only notifications whose `updated_at` is later than that instant. Local actions such as starring and archiving leave that timestamp unchanged. Keep the same cutoff through all pages. A sync stores notifications one at a time, newest first, so a read made during a sync can return a newer notification before an older one is stored. Set the next cutoff a few minutes before the newest timestamp you received, and process each `id` and `updated_at` pair once.
 
 ## Notifications and comments
 

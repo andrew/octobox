@@ -72,6 +72,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal 1, result.dig('pagination', 'total_notifications')
     assert_equal({ 'Issue' => 1 }, result['types'])
     request_api('ReturnNotifications', params: { since: 'yesterday' }, status: 400)
+    request_api('ReturnNotifications', params: { since: '2026-02-30T00:00:00Z' }, status: 400)
     request_api('DeleteNotifications', query: 'id[]=all&since=yesterday', status: 400)
     assert_equal 2, @user.notifications.count
   end
@@ -137,6 +138,22 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal 12345, @subject.comments.sole.github_id
     request_api('CreateComment', id: @notification.id, params: params, status: 502)
     assert_requested endpoint, times: 2
+  end
+
+  test 'an inline reply GitHub never received is removed from the thread' do
+    stub_background_jobs_enabled(value: false)
+    stub_request(:post, "#{@subject.url}/comments").to_timeout
+    assert_no_difference 'Comment.count' do
+      request_api('CreateComment', id: @notification.id, params: { comment: { body: 'Reviewed' } }, status: 502)
+    end
+  end
+
+  test 'API tokens are rejected during maintenance' do
+    Octobox.config.stubs(:maintenance_mode).returns(true)
+    assert_no_difference 'Comment.count' do
+      request_api('CreateComment', id: @notification.id, params: { comment: { body: 'Reviewed' } }, status: 401)
+    end
+    request_api('ReturnNotifications', status: 401)
   end
 
   test 'thread visibility alone does not grant permission to reply' do

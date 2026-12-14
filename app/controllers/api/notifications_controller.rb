@@ -281,7 +281,8 @@ class Api::NotificationsController < Api::ApplicationController
   end
 
   def since_time
-    Time.zone.rfc3339(params[:since].to_s)
+    # Time.zone.rfc3339 rolls impossible dates such as February 30 forward.
+    DateTime.rfc3339(params[:since].to_s).in_time_zone
   rescue ArgumentError
     raise ActionController::ParameterMissing, :since
   end
