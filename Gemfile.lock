@@ -134,7 +134,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.9)
-    date (3.6.0)
+    date (3.7.0)
     diff-lcs (2.1.0)
     dotenv (3.2.0)
     dotenv-rails (3.2.0)
@@ -309,7 +309,7 @@ GEM
     prism (2.2.0-arm64-darwin)
     prism (2.2.0-x86_64-darwin)
     prism (2.2.0-x86_64-linux-gnu)
-    psych (5.5.1)
+    psych (5.5.2)
       date
       stringio
     public_suffix (7.1.0)
@@ -452,7 +452,7 @@ GEM
       sprockets (>= 3.0.0)
     sql_queries_count (0.0.1)
       rails (> 3.0.0)
-    stringio (3.2.0)
+    stringio (3.2.1)
     strscan (3.1.8)
     terser (1.2.9)
       execjs (>= 0.3.0, < 3)
