@@ -8,6 +8,16 @@ updates:
   cooldown:
     default-days: 7
   open-pull-requests-limit: 99
+  groups:
+    rails:
+      patterns:
+      - railties
+      - activerecord
+      - activemodel
+      - activesupport
+      - actionpack
+      - actionview
+      - actioncable
   allow:
   - dependency-type: direct
   - dependency-type: indirect
