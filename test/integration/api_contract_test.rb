@@ -73,6 +73,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal({ 'Issue' => 1 }, result['types'])
     request_api('ReturnNotifications', params: { since: 'yesterday' }, status: 400)
     request_api('ReturnNotifications', params: { since: '2026-02-30T00:00:00Z' }, status: 400)
+    request_api('ReturnNotifications', params: { since: '2026-01-01T12:00:00+09:99' }, status: 400)
     request_api('DeleteNotifications', query: 'id[]=all&since=yesterday', status: 400)
     assert_equal 2, @user.notifications.count
   end

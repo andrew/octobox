@@ -395,7 +395,7 @@ components:
     since:
       name: since
       in: query
-      description: Only include notifications with updated_at strictly after this RFC 3339 timestamp. Local star and archive changes do not advance updated_at. A read made during a sync can return a newer notification before an older one is stored, so set each new cutoff a few minutes before the newest updated_at received and treat each id and updated_at pair as one result.
+      description: Only include notifications with updated_at strictly after this RFC 3339 timestamp. Local star and archive changes do not advance updated_at. A read made during a sync can return a newer notification before an older one is stored. When /api/notifications/syncing.json returns 200 both before and after the read, set the next cutoff to the newest updated_at received; if either call returns 423, reuse the previous cutoff. A reused cutoff returns results again, so deduplicate on the id and updated_at pair.
       schema: {type: string, format: date-time}
     selection:
       name: 'id[]'

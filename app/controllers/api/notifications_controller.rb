@@ -281,8 +281,12 @@ class Api::NotificationsController < Api::ApplicationController
   end
 
   def since_time
+    since = params[:since].to_s
+    # DateTime.rfc3339 reads an out-of-range offset as UTC.
+    raise ArgumentError unless since.match?(/(Z|[+-]([01]\d|2[0-3]):[0-5]\d)\z/i)
+
     # Time.zone.rfc3339 rolls impossible dates such as February 30 forward.
-    DateTime.rfc3339(params[:since].to_s).in_time_zone
+    DateTime.rfc3339(since).in_time_zone
   rescue ArgumentError
     raise ActionController::ParameterMissing, :since
   end
