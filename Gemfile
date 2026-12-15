@@ -1,7 +1,11 @@
 source 'https://rubygems.org'
 ruby '4.0.10'
 
-gem 'rails', '8.1.4.1'
+gem 'railties', '8.1.4.1'
+gem 'activerecord', '8.1.4.1'
+gem 'actionpack', '8.1.4.1'
+gem 'actionview', '8.1.4.1'
+gem 'actioncable', '8.1.4.1'
 gem 'bootstrap', '~> 5.3'
 gem 'attr_encrypted', git: 'https://github.com/octobox/attr_encrypted.git', branch: 'rails-7'
 gem 'pagy', '~> 9.4.0'
@@ -46,7 +50,6 @@ gem 'benchmark'
 group :development, :test do
   gem 'dotenv-rails'
   gem 'rails-controller-testing'
-  gem 'sql_queries_count'
   gem 'active_record_query_trace'
 end
 
