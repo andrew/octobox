@@ -271,7 +271,7 @@ class NotificationTest < ActiveSupport::TestCase
     response = { status: 200, body: file_fixture('merged_pull_request.json'), headers: { 'Content-Type' => 'application/json' } }
     stub_request(:get, url).and_return(response)
 
-    stub_rollup('FAILURE')
+    stub_checks('failure')
 
     api_response = notifications_from_fixture('morty_notifications.json').third
     notification_updated_at = Time.parse(api_response.updated_at)

@@ -1,32 +1,23 @@
 # frozen_string_literal: true
 
 class CommitStatus
-  QUERY = <<~GRAPHQL
-    query($owner: String!, $name: String!, $sha: GitObjectID!) {
-      repository(owner: $owner, name: $name) {
-        object(oid: $sha) {
-          ... on Commit { statusCheckRollup { state } }
-        }
-      }
-    }
-  GRAPHQL
+  WORST_FIRST = %w[failure pending success].freeze
+  FAILED_CONCLUSIONS = %w[failure timed_out cancelled action_required startup_failure].freeze
 
   def self.fetch(client, repository, sha)
-    commit = fetch_commit(client, repository, sha)
-    return legacy_status(client, repository, sha) unless commit
-
-    state = commit.statusCheckRollup&.state
-    state == 'EXPECTED' ? 'pending' : state&.downcase
+    states = [legacy_status(client, repository, sha), checks_status(client, repository, sha)]
+    WORST_FIRST.find { |state| states.include?(state) }
   end
 
-  def self.fetch_commit(client, repository, sha)
-    owner, name = repository.split('/', 2)
-    endpoint = client.api_endpoint.sub(%r{/api/v3/$}, '/api/')
-    # Octokit reserves the symbol :query for URL parameters.
-    response = client.post("#{endpoint}graphql", 'query' => QUERY, 'variables' => { owner: owner, name: name, sha: sha })
-    response.data&.repository&.object if response.errors.blank?
-  rescue Octokit::ClientError
-    nil
+  def self.checks_status(client, repository, sha)
+    runs = client.check_runs_for_ref(repository, sha, per_page: 100).check_runs
+    return if runs.empty?
+    return 'failure' if runs.any? { |run| FAILED_CONCLUSIONS.include?(run.conclusion) }
+
+    runs.all? { |run| run.status == 'completed' } ? 'success' : 'pending'
+  rescue Octokit::Forbidden => e
+    # A plain 403 is a missing Checks permission; rate limits and suspensions are subclasses.
+    raise unless e.instance_of?(Octokit::Forbidden)
   end
 
   def self.legacy_status(client, repository, sha)

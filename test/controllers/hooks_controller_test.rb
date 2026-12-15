@@ -113,15 +113,15 @@ class HooksControllerTest < ActionController::TestCase
     subject = create(:subject, sha: sha, url: notification.subject_url)
     payload = { repository: { full_name: subject.repository_full_name }, action: 'completed' }
 
-    { 'check_run' => 'FAILURE', 'check_suite' => 'SUCCESS' }.each do |event, state|
-      stub_rollup(state)
+    { 'check_run' => 'failure', 'check_suite' => 'success' }.each do |event, state|
+      stub_checks(state)
       @request.headers['X-GitHub-Event'] = event
       Sidekiq.testing!(:inline) do
         inline_sidekiq_status do
           post :create, body: payload.merge(event => { head_sha: sha, conclusion: 'success' }).to_json
         end
       end
-      assert_equal state.downcase, subject.reload.status
+      assert_equal state, subject.reload.status
     end
   end
 
@@ -134,7 +134,7 @@ class HooksControllerTest < ActionController::TestCase
                                sha: 'a10867b14bb761a232cd80139fbd4c0d33264240',
                                url: notification.subject_url)
 
-    stub_rollup('FAILURE')
+    stub_checks('failure')
 
     send_webhook 'status'
     subject.reload
