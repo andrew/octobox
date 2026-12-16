@@ -1,4 +1,6 @@
 class Api::CommentsController < Api::ApplicationController
+  COMMENT_FIELDS = %i[id github_id author body review_state created_at updated_at].freeze
+
   before_action :load_thread
 
   rescue_from Pagy::OverflowError do
@@ -15,9 +17,7 @@ class Api::CommentsController < Api::ApplicationController
     pagination, comments = pagy(@subject.comments.order(:created_at, :id), page: page, limit: limit, overflow: :exception)
     render json: {
       pagination: { page: page, per_page: limit, total_comments: pagination.count, total_pages: pagination.pages },
-      comments: comments.as_json(
-        only: %i[id github_id author body review_state created_at updated_at]
-      )
+      comments: comments.as_json(only: COMMENT_FIELDS)
     }
   end
 
@@ -30,11 +30,11 @@ class Api::CommentsController < Api::ApplicationController
     body = params.expect(comment: [:body])[:body]
     raise ActionController::ParameterMissing, :body unless body.is_a?(String) && body.present?
 
-    comment = @subject.comment(current_user, body)
-    if Octobox.background_jobs_enabled? || @subject.comments.where(id: comment.id).where.not(github_id: nil).exists?
-      head :accepted
+    comment = Comment.find_by(id: @subject.comment(current_user, body).id)
+    if comment && (Octobox.background_jobs_enabled? || comment.github_id)
+      render json: comment.as_json(only: COMMENT_FIELDS), status: :accepted
     else
-      comment.destroy
+      comment&.destroy
       render json: { error: 'Could not confirm delivery to GitHub' }, status: :bad_gateway
     end
   end

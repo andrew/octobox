@@ -76,6 +76,8 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     request_api('ReturnNotifications', params: { since: '2026-01-01T12:00:00+09:99' }, status: 400)
     request_api('DeleteNotifications', query: 'id[]=all&since=yesterday', status: 400)
     assert_equal 2, @user.notifications.count
+    request_api('DeleteNotifications', query: "id[]=all&since=#{CGI.escape(cutoff)}")
+    assert_equal [@notification.id], @user.notifications.ids
   end
 
   test 'comments are paginated in chronological order and replies go to the comment worker' do
@@ -84,8 +86,9 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     result = request_api('ListComments', id: @notification.id, params: { page: 2, per_page: 1 })
     assert_equal [newest.id], result['comments'].pluck('id')
     assert_equal 2, result.dig('pagination', 'total_comments')
-    request_api('CreateComment', id: @notification.id, params: { comment: { body: 'I can review this' } }, status: 202)
+    accepted = request_api('CreateComment', id: @notification.id, params: { comment: { body: 'I can review this' } }, status: 202)
     reply = @subject.comments.find_by!(body: 'I can review this')
+    assert_equal({ 'id' => reply.id, 'github_id' => nil }, accepted.slice('id', 'github_id'))
     assert_equal @user.github_login, reply.author
     assert_sidekiq_job_enqueued(CommentWorker, reply.id, @user.id, @subject.id)
   end

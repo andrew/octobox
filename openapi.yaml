@@ -126,7 +126,11 @@ paths:
                   properties:
                     body: {type: string, minLength: 1}
       responses:
-        '202': {description: Octobox accepted the reply. Delivery may still be pending.}
+        '202':
+          description: Octobox accepted the reply. Its github_id is null while delivery is pending.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/comment'}
         '502': {$ref: '#/components/responses/error'}
         '400': {$ref: '#/components/responses/error'}
         '401': {$ref: '#/components/responses/error'}
@@ -395,7 +399,7 @@ components:
     since:
       name: since
       in: query
-      description: Only include notifications with updated_at strictly after this RFC 3339 timestamp. Local star and archive changes do not advance updated_at. A read made during a sync can return a newer notification before an older one is stored. When /api/notifications/syncing.json returns 200 both before and after the read, set the next cutoff to the newest updated_at received; if either call returns 423, reuse the previous cutoff. A reused cutoff returns results again, so deduplicate on the id and updated_at pair. A background sync started by a GitHub webhook runs while syncing.json returns 200, and a read that overlaps one can finish before the sync stores an older notification, whose updated_at is then earlier than the next cutoff. Read without since periodically to collect any notification stored with an updated_at earlier than the cutoff.
+      description: Only include notifications with updated_at strictly after this RFC 3339 timestamp. Local star and archive changes do not advance updated_at.
       schema: {type: string, format: date-time}
     selection:
       name: 'id[]'
@@ -542,14 +546,15 @@ components:
             total_pages: {type: integer}
         comments:
           type: array
-          items:
-            type: object
-            required: [id, github_id, author, body, review_state, created_at, updated_at]
-            properties:
-              id: {type: integer}
-              github_id: {type: integer, nullable: true}
-              author: {type: string, nullable: true}
-              body: {type: string, nullable: true}
-              review_state: {type: string, nullable: true}
-              created_at: {type: string, format: date-time}
-              updated_at: {type: string, format: date-time}
+          items: {$ref: '#/components/schemas/comment'}
+    comment:
+      type: object
+      required: [id, github_id, author, body, review_state, created_at, updated_at]
+      properties:
+        id: {type: integer}
+        github_id: {type: integer, nullable: true}
+        author: {type: string, nullable: true}
+        body: {type: string, nullable: true}
+        review_state: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}

@@ -35,7 +35,7 @@ For incremental reads, send `since` as an RFC 3339 timestamp with a time zone, s
 
 Use the Octobox `id` from the list for `GET /api/notifications/{id}.json`. Reading a notification leaves its unread state unchanged. To fetch stored comments and reviews in chronological order, use `GET /api/notifications/{id}/comments.json` with the same pagination parameters. A comment page beyond the last returns `404`.
 
-To reply, send `POST /api/notifications/{id}/comments.json` with `Content-Type: application/json` and a body like `{"comment":{"body":"I can review this today."}}`. Thread display must be enabled and your account must have permission to comment. A `202` means Octobox accepted the reply. GitHub delivery can happen later, so check the thread before retrying.
+To reply, send `POST /api/notifications/{id}/comments.json` with `Content-Type: application/json` and a body like `{"comment":{"body":"I can review this today."}}`. Thread display must be enabled and your account must have permission to comment. A `202` returns the stored comment. Its `github_id` is `null` until GitHub confirms delivery, so look up that `id` in the thread before retrying.
 
 For bulk actions, repeat `id[]` for each notification, as in `id[]=42&id[]=43`. With `id[]=all`, the action applies to every match across pages. Use the same `q` and `since` as the list request to limit the selection. Include `inbox:true` in `q` to limit it to the inbox; other queries also match archived notifications. Explicit IDs take precedence over filters.
 
