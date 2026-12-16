@@ -31,7 +31,7 @@ class HooksController < ApplicationController
     when 'status'
       SyncStatusWorker.perform_async_if_configured(payload['sha'], payload['name'])
     when 'check_run', 'check_suite'
-      SyncStatusWorker.perform_async_if_configured(payload[event_header]['head_sha'], payload['repository']['full_name'])
+      SyncStatusWorker.debounce(payload[event_header]['head_sha'], payload['repository']['full_name'])
     when 'repository'
       SyncRepositoryWorker.perform_async_if_configured(payload['repository'])
     end

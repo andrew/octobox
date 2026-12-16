@@ -125,6 +125,16 @@ class HooksControllerTest < ActionController::TestCase
     end
   end
 
+  test 'check events delay the status sync so a burst collapses into one job' do
+    sha = 'a10867b14bb761a232cd80139fbd4c0d33264240'
+    Octobox.stubs(:background_jobs_enabled?).returns(true)
+    SyncStatusWorker.expects(:perform_in).with(SyncStatusWorker::DEBOUNCE, sha, 'octobox/octobox')
+
+    @request.headers['X-GitHub-Event'] = 'check_run'
+    post :create, body: { repository: { full_name: 'octobox/octobox' }, check_run: { head_sha: sha } }.to_json
+    assert_response :success
+  end
+
   test 'status webhook payload' do
     stub_notifications_request
     stub_repository_request
