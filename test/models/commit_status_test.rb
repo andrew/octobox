@@ -28,6 +28,10 @@ class CommitStatusTest < ActiveSupport::TestCase
     assert_equal 'pending', fetch('success', runs)
   end
 
+  test 'a stale check counts as failing' do
+    assert_equal 'failure', fetch(nil, [{ status: 'completed', conclusion: 'stale' }])
+  end
+
   test 'skipped and neutral checks count as passing' do
     runs = [{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]
     assert_equal 'success', fetch(nil, runs)

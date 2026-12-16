@@ -2,7 +2,7 @@
 
 class CommitStatus
   WORST_FIRST = %w[failure pending success].freeze
-  FAILED_CONCLUSIONS = %w[failure timed_out cancelled action_required startup_failure].freeze
+  FAILED_CONCLUSIONS = %w[failure timed_out cancelled action_required startup_failure stale].freeze
 
   def self.fetch(client, repository, sha)
     states = [legacy_status(client, repository, sha), checks_status(client, repository, sha)]
