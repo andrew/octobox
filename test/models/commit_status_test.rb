@@ -11,7 +11,7 @@ class CommitStatusTest < ActiveSupport::TestCase
       .to_return(body: { state: legacy_state || 'pending', statuses: statuses }.to_json, headers: json)
     stub_request(:get, %r{/commits/\w+/check-runs})
       .to_return(body: { total_count: runs.size, check_runs: runs }.to_json, headers: json)
-    CommitStatus.fetch(Octokit::Client.new(access_token: 'token'), 'octobox/octobox', SHA)
+    CommitStatus.fetch(Octobox.octokit_client(access_token: 'token'), 'octobox/octobox', SHA)
   end
 
   test 'a failing check outweighs a passing commit status and a running check' do
