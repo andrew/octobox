@@ -15,6 +15,7 @@ class Api::NotificationsController < Api::ApplicationController
   # * +:starred+ - Return only the user's starred notifications
   # * +:archive+ - Return only the user's archived notifications
   # * +:q+ - Search by title and filters such as inbox:true reason:mention
+  # * +:since+ - Only include notifications updated after this RFC 3339 timestamp
   #
   # ==== Notes
   #
@@ -74,6 +75,12 @@ class Api::NotificationsController < Api::ApplicationController
     return if performed?
 
     @types, @reasons, @unread_repositories = scope.api_facet_counts
+  end
+
+  # GET /api/notifications/:id.json returns a notification without marking it read.
+  def show
+    find_notification
+    render :lookup
   end
 
   # Star a notification
@@ -264,6 +271,24 @@ class Api::NotificationsController < Api::ApplicationController
     %i[starred archive].each do |key|
       params.delete(key) if ActiveModel::Type::Boolean.new.cast(params[key]) == false
     end
+  end
+
+  def current_notifications(scope = notifications_for_presentation)
+    scope = super
+    return scope unless params.key?(:since)
+
+    scope.where('notifications.updated_at > ?', since_time)
+  end
+
+  def since_time
+    since = params[:since].to_s
+    # DateTime.rfc3339 reads an out-of-range offset as UTC.
+    raise ArgumentError unless since.match?(/(Z|[+-]([01]\d|2[0-3]):[0-5]\d)\z/i)
+
+    # Time.zone.rfc3339 rolls impossible dates such as February 30 forward.
+    DateTime.rfc3339(since).in_time_zone
+  rescue ArgumentError
+    raise ActionController::ParameterMissing, :since
   end
 
   def restrict_per_page

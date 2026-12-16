@@ -37,7 +37,17 @@ class CommentWorkerTest < ActiveSupport::TestCase
     end
   end
 
-  test 'keeps the comment when GitHub cannot be reached' do
+  test 'keeps the comment and raises for a retry when GitHub cannot be reached' do
+    pending = create(:comment, github_id: nil)
+    post = stub_request(:post, "#{pending.subject.url}/comments").to_raise(Faraday::ConnectionFailed)
+
+    assert_raises(Faraday::ConnectionFailed) { CommentWorker.new.perform(pending.id, @user.id, pending.subject.id) }
+
+    assert_requested post
+    assert_nil pending.reload.github_id
+  end
+
+  test 'keeps the comment without a retry when the request to GitHub times out' do
     pending = create(:comment, github_id: nil)
     post = stub_request(:post, "#{pending.subject.url}/comments").to_timeout
 
@@ -45,6 +55,16 @@ class CommentWorkerTest < ActiveSupport::TestCase
 
     assert_requested post
     assert_nil pending.reload.github_id
+  end
+
+  test 'destroys an undelivered comment once retries run out' do
+    pending = create(:comment, github_id: nil)
+
+    CommentWorker.sidekiq_retries_exhausted_block.call({ 'args' => [pending.id, @user.id, pending.subject.id] }, Faraday::ConnectionFailed.new('down'))
+    CommentWorker.sidekiq_retries_exhausted_block.call({ 'args' => [@comment.id, @user.id, @comment.subject.id] }, Faraday::ConnectionFailed.new('down'))
+
+    refute Comment.exists?(pending.id)
+    assert Comment.exists?(@comment.id)
   end
 
   test 'destroys the comment when the user no longer exists' do
