@@ -120,7 +120,7 @@ GEM
       json (>= 2)
     factory_bot (6.7.0)
       activesupport (>= 7.0.0)
-    faraday (2.15.1)
+    faraday (2.16.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -156,7 +156,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
-    json (3.2.0)
+    json (3.3.1)
     jwt (3.4.0)
       base64
     listen (3.10.1)
@@ -189,7 +189,7 @@ GEM
     msgpack (1.8.7)
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
-    net-http (0.10.0)
+    net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
     net-protocol (0.4.0)
@@ -403,7 +403,7 @@ GEM
       ethon (>= 0.19.2, < 0.20.0)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
-    uri (1.1.2)
+    uri (1.1.4)
     useragent (0.16.11)
     version_gem (1.1.18)
     web-console (4.3.0)
